@@ -17,6 +17,7 @@
   --goldgrad:linear-gradient(135deg,#f7e8ad 0%,#d4af37 45%,#a67f1e 100%);
   --silvergrad:linear-gradient(135deg,#f4f5f7 0%,#b9bcc4 50%,#7d8088 100%);
   --good:#7fd39b; --bad:#ff7a7a; --r:16px;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
@@ -35,7 +36,7 @@ header{padding:22px 0 14px;display:flex;align-items:center;gap:14px}
 .brand input{background:none;border:0;padding:0;width:100%;outline:none}
 
 /* tabs */
-nav.tabs{position:sticky;top:0;z-index:20;background:rgba(8,8,10,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:0 -16px 18px;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(8,8,10,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:0 -16px 18px;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 .tab{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--silver);padding:9px 15px;border-radius:999px;cursor:pointer;font-weight:500;font-size:14px;transition:.2s}
 .tab:hover{border-color:var(--line2)}
@@ -126,6 +127,13 @@ td.n{font-weight:600}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .fab{position:fixed;right:18px;bottom:22px;z-index:30;width:58px;height:58px;border-radius:50%;border:0;background:var(--goldgrad);color:#1a1405;font-size:30px;cursor:pointer;box-shadow:0 10px 30px rgba(212,175,55,.45);display:grid;place-items:center}
 .fab[hidden]{display:none}
+[hidden]{display:none!important}
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.modal .box{width:100%;max-width:380px;background:var(--panel2);border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.modal p{margin:0 0 18px;line-height:1.5}
+.modal .actions{justify-content:flex-end;margin-top:0}
+textarea.in{width:100%;min-height:110px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;outline:none;font-family:ui-monospace,monospace;font-size:12px;resize:vertical}
+textarea.in:focus{border-color:var(--gold)}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:36px}
 
 @media print{
@@ -161,6 +169,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:36px}
 </div>
 <button class="fab" id="fab" title="Tambah" hidden>+</button>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="box"><p id="modalMsg"></p><div class="actions"><button class="btn" id="modalNo">Batal</button><button class="btn g" id="modalYes">Ya</button></div></div></div>
 
 <script>
 /* ---------- state ---------- */
@@ -286,7 +295,7 @@ V.dash=()=>{
       </table></div>
     </div>
   </div>
-  <div class="actions"><button class="btn" onclick="window.print()">🖨 Cetak Laporan</button></div>`;
+`;
 };
 
 V.items=()=>`
@@ -388,6 +397,12 @@ V.settings=()=>`
       <label class="btn" style="cursor:pointer">⬆ Import Backup<input type="file" id="imp" accept=".json,application/json" hidden></label>
     </div>
   </div>
+  <h2>Salin / Tampal Backup</h2>
+  <p class="hint">Jika muat turun fail tidak berfungsi (cth dalam app Claude), salin teks backup dan simpan di WhatsApp/Notes. Untuk pulihkan, tampal teks itu di bawah.</p>
+  <div class="card">
+    <textarea class="in" id="bk" placeholder="Tampal teks backup di sini…"></textarea>
+    <div class="actions"><button class="btn g" id="copyBk">Salin Backup</button><button class="btn" id="pasteBk">Pulihkan dari Teks</button></div>
+  </div>
   <h2>Zon Bahaya</h2>
   <div class="card"><div class="actions" style="margin-top:0">
     <button class="btn danger" id="reset">Set semula ke contoh asal</button>
@@ -403,6 +418,7 @@ function render(){
   outs();
   if(tab==='settings')bindSettings();
 }
+function ask(msg,yes='Ya, padam'){return new Promise(res=>{const m=document.getElementById('modal');document.getElementById('modalMsg').textContent=msg;const y=document.getElementById('modalYes');y.textContent=yes;m.hidden=false;const done=v=>{m.hidden=true;y.onclick=null;document.getElementById('modalNo').onclick=null;res(v)};y.onclick=()=>done(true);document.getElementById('modalNo').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)}})}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800)}
 
 function add(c){
@@ -437,15 +453,15 @@ function onField(e){
 document.addEventListener('input',onField);
 document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')onField(e)});
 
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
   const a=e.target.closest('[data-add]');if(a){add(a.dataset.add);return}
   const rc=e.target.closest('[data-addrc]');if(rc){const p=prod(rc.dataset.addrc);if(p&&S.items[0]){p.recipe.push({id:uid(),itemId:S.items[0].id,use:1});save();render()}return}
   const d=e.target.closest('[data-del]');if(!d)return;
   const c=d.dataset.del,id=d.dataset.id;
   if(c==='recipe'){const p=prod(d.dataset.pid);p.recipe=p.recipe.filter(r=>r.id!==id);save();render();return}
-  if(c==='items'&&S.products.some(p=>p.recipe.some(r=>r.itemId===id))&&!confirm('Bahan ini digunakan dalam resepi produk. Padam juga?'))return;
-  if(c==='products'&&S.sales.some(s=>s.productId===id)&&!confirm('Produk ini ada rekod jualan. Padam produk dan jualannya?'))return;
-  if(c!=='items'&&c!=='products'&&!confirm('Padam rekod ini?'))return;
+  if(c==='items'&&S.products.some(p=>p.recipe.some(r=>r.itemId===id))&&!(await ask('Bahan ini digunakan dalam resepi produk. Padam juga?')))return;
+  if(c==='products'&&S.sales.some(s=>s.productId===id)&&!(await ask('Produk ini ada rekod jualan. Padam produk dan jualannya?')))return;
+  if(c!=='items'&&c!=='products'&&!(await ask('Padam rekod ini?')))return;
   S[c]=S[c].filter(x=>x.id!==id);
   if(c==='items')S.products.forEach(p=>p.recipe=p.recipe.filter(r=>r.itemId!==id));
   if(c==='products')S.sales=S.sales.filter(s=>s.productId!==id);
@@ -468,9 +484,12 @@ function bindSettings(){
     L.push('','RINGKASAN',`Jumlah kos,${c.kos.toFixed(2)}`,`Jumlah jualan,${c.jualan.toFixed(2)}`,`Untung bersih,${c.bersih.toFixed(2)}`);
     download(`gambir-laporan-${today()}.csv`,'﻿'+L.join('\n'),'text/csv');toast('CSV dieksport');
   };
-  document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.items)throw 0;['bills','products','sales'].forEach(k=>d[k]=d[k]||[]);S=d;save();bn.value=S.name||'Projek Gambir';tab='dash';render();toast('Backup diimport ✓')}catch(_){alert('Fail tidak sah.')}};r.readAsText(f)};
-  document.getElementById('reset').onclick=()=>{if(confirm('Set semula ke data contoh? Data semasa akan hilang.')){S=seed();save();bn.value=S.name;tab='dash';render()}};
-  document.getElementById('wipe').onclick=()=>{if(confirm('Padam SEMUA data?')){S={name:S.name,items:[],bills:[],products:[],sales:[]};save();tab='dash';render()}};
+  const restore=t=>{try{const d=JSON.parse(t);if(!d.items)throw 0;['bills','products','sales'].forEach(k=>d[k]=d[k]||[]);S=d;save();bn.value=S.name||'Projek Gambir';tab='dash';render();toast('Backup dipulihkan ✓')}catch(_){toast('Teks backup tidak sah')}};
+  document.getElementById('copyBk').onclick=()=>{const t=JSON.stringify(S),ta=document.getElementById('bk');ta.value=t;const sel=()=>{ta.focus();ta.select();toast('Teks dipilih — tekan Salin')};try{navigator.clipboard.writeText(t).then(()=>toast('Backup disalin ✓'),sel)}catch(_){sel()}};
+  document.getElementById('pasteBk').onclick=async()=>{const t=document.getElementById('bk').value.trim();if(!t)return toast('Tampal teks backup dahulu');if(await ask('Gantikan data semasa dengan backup ini?','Ya, pulihkan'))restore(t)};
+  document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(r.result);r.readAsText(f)};
+  document.getElementById('reset').onclick=async()=>{if(await ask('Set semula ke data contoh? Data semasa akan hilang.','Ya, set semula')){S=seed();save();bn.value=S.name;tab='dash';render()}};
+  document.getElementById('wipe').onclick=async()=>{if(await ask('Padam SEMUA data? Tindakan ini tidak boleh diundur.','Ya, padam semua')){S={name:S.name,items:[],bills:[],products:[],sales:[]};save();tab='dash';render()}};
 }
 
 render();
