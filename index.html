@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gambir Costing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080a; --bg2:#0f0f12; --panel:#141418; --panel2:#1b1b20; --line:#2a2a31; --line2:#3a3a44;
+  --text:#ececef; --muted:#9a9ca4; --silver:#c9ccd3; --silver2:#8e9199;
+  --gold:#d4af37; --gold-l:#f3e2a0; --gold-d:#9b7a1c;
+  --goldgrad:linear-gradient(135deg,#f7e8ad 0%,#d4af37 45%,#a67f1e 100%);
+  --silvergrad:linear-gradient(135deg,#f4f5f7 0%,#b9bcc4 50%,#7d8088 100%);
+  --good:#7fd39b; --bad:#ff7a7a; --r:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+body{background:
+  radial-gradient(1200px 500px at 85% -10%,rgba(212,175,55,.12),transparent 60%),
+  radial-gradient(900px 400px at -10% 10%,rgba(201,204,211,.07),transparent 60%),var(--bg);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 110px}
+
+/* header */
+header{padding:22px 0 14px;display:flex;align-items:center;gap:14px}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--goldgrad);display:grid;place-items:center;box-shadow:0 6px 24px rgba(212,175,55,.35),inset 0 1px 0 rgba(255,255,255,.5);flex:none}
+.logo svg{width:26px;height:26px}
+.brand h1{margin:0;font-family:"Playfair Display",serif;font-size:22px;letter-spacing:.3px;background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:12.5px;letter-spacing:.4px;text-transform:uppercase}
+.brand input{background:none;border:0;padding:0;width:100%;outline:none}
+
+/* tabs */
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(8,8,10,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);margin:0 -16px 18px;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--line);background:var(--panel);color:var(--silver);padding:9px 15px;border-radius:999px;cursor:pointer;font-weight:500;font-size:14px;transition:.2s}
+.tab:hover{border-color:var(--line2)}
+.tab.on{background:var(--goldgrad);color:#1a1405;border-color:transparent;font-weight:700;box-shadow:0 4px 18px rgba(212,175,55,.3)}
+
+/* cards */
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+.card.gold{border-color:rgba(212,175,55,.45);box-shadow:0 0 0 1px rgba(212,175,55,.08) inset,0 10px 40px rgba(212,175,55,.08)}
+.card.gold::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:var(--goldgrad)}
+.kpi .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.7px;font-weight:600}
+.kpi .val{font-size:23px;font-weight:700;margin-top:6px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.kpi .sub{color:var(--silver2);font-size:12.5px;margin-top:3px}
+.gold-t{background:var(--goldgrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.silver-t{background:var(--silvergrad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.good{color:var(--good)} .bad{color:var(--bad)}
+
+h2{font-family:"Playfair Display",serif;font-weight:700;font-size:21px;margin:26px 0 4px;color:var(--silver)}
+h2:first-child{margin-top:4px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
+h3{margin:0;font-size:16px}
+
+/* rows */
+.list{display:flex;flex-direction:column;gap:10px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px;grid-template-columns:1fr}
+.row .top{display:flex;gap:8px;align-items:center}
+.row .fields{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){
+  .row{grid-template-columns:minmax(200px,1.4fr) 3fr;align-items:end}
+  .row .fields{grid-template-columns:repeat(4,1fr)}
+  .row.sale .fields{grid-template-columns:1.6fr .8fr 1fr 1fr}
+}
+label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+label.f span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+input.in,select.in{width:100%;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;outline:none;transition:.15s}
+input.in:focus,select.in:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,.18)}
+input.in.name{font-weight:600}
+input[type=number]{font-variant-numeric:tabular-nums}
+select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--silver2) 50%),linear-gradient(135deg,var(--silver2) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+.out{color:var(--gold-l);background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.28);border-radius:10px;padding:10px 11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.out.s{background:rgba(201,204,211,.05);border-color:var(--line);color:var(--silver);font-weight:600}
+.del{flex:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--silver2);cursor:pointer;display:grid;place-items:center}
+.del:hover{color:var(--bad);border-color:rgba(255,122,122,.5)}
+
+.btn{border:1px solid var(--line2);background:var(--panel2);color:var(--silver);padding:11px 16px;border-radius:12px;cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{border-color:var(--silver2)}
+.btn.g{background:var(--goldgrad);color:#1a1405;border-color:transparent;box-shadow:0 6px 20px rgba(212,175,55,.25)}
+.btn.danger{color:var(--bad);border-color:rgba(255,122,122,.35)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+
+.total-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding:16px;border-radius:14px;background:linear-gradient(135deg,rgba(212,175,55,.16),rgba(212,175,55,.04));border:1px solid rgba(212,175,55,.4)}
+.total-bar .l{color:var(--silver);font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-size:13px}
+.total-bar .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:11px}
+.bar .h{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:10px}
+.bar .h b{font-variant-numeric:tabular-nums;color:var(--silver)}
+.bar .t{height:9px;border-radius:9px;background:var(--bg2);overflow:hidden;border:1px solid var(--line)}
+.bar .t i{display:block;height:100%;border-radius:9px;background:var(--goldgrad)}
+.bar:nth-child(even) .t i{background:var(--silvergrad)}
+
+/* tables */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th,td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);background:var(--panel2);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.n{font-weight:600}
+
+.prod{display:flex;flex-direction:column;gap:12px}
+.prod-head{display:grid;gap:8px;grid-template-columns:1fr auto;align-items:end}
+.prod-stats{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:720px){.prod-stats{grid-template-columns:repeat(4,1fr)}}
+.recipe{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--bg2);border:1px dashed var(--line2)}
+.rc{display:grid;gap:8px;grid-template-columns:1fr 92px 1fr 38px;align-items:center}
+@media(max-width:520px){.rc{grid-template-columns:1fr 78px 38px}.rc .out{grid-column:1/3}}
+.chip{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--silver2)}
+.chip.warn{color:#ffcf6e;border-color:rgba(255,207,110,.4)}
+.empty{color:var(--muted);text-align:center;padding:24px;border:1px dashed var(--line2);border-radius:14px}
+.two{display:grid;gap:12px;grid-template-columns:1fr}
+.two>div{min-width:0}
+.out.good{color:var(--good)}.out.bad{color:var(--bad)}
+@media(min-width:860px){.two{grid-template-columns:1fr 1fr}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--panel2);border:1px solid var(--gold);padding:11px 18px;border-radius:12px;transition:.25s;z-index:50;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fab{position:fixed;right:18px;bottom:22px;z-index:30;width:58px;height:58px;border-radius:50%;border:0;background:var(--goldgrad);color:#1a1405;font-size:30px;cursor:pointer;box-shadow:0 10px 30px rgba(212,175,55,.45);display:grid;place-items:center}
+.fab[hidden]{display:none}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:36px}
+
+@media print{
+  body{background:#fff;color:#000}
+  nav.tabs,.fab,.actions,.del,footer{display:none!important}
+  .card,.row,.tbl-wrap{border-color:#bbb;background:#fff}
+  .gold-t,.silver-t,.brand h1{color:#000;-webkit-text-fill-color:#000;background:none}
+  th{background:#eee;color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/><path d="M12 22V11"/><path d="M12 15l3-3M12 17l-3-3"/></svg></div>
+    <div class="brand" style="flex:1;min-width:0">
+      <h1><input id="bizName" aria-label="Nama projek"></h1>
+      <p>Bil · Costing · Jualan</p>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="dash">Dashboard</button>
+    <button class="tab" data-tab="items">Bahan & Kos</button>
+    <button class="tab" data-tab="bills">Bil Lain</button>
+    <button class="tab" data-tab="products">Produk</button>
+    <button class="tab" data-tab="sales">Jualan</button>
+    <button class="tab" data-tab="settings">Tetapan</button>
+  </nav>
+
+  <main id="view"></main>
+  <footer>Data disimpan dalam peranti anda (browser). Gunakan <b>Tetapan → Eksport</b> untuk backup.</footer>
+</div>
+<button class="fab" id="fab" title="Tambah" hidden>+</button>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- state ---------- */
+const KEY='gambir-costing-v1';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date().toISOString().slice(0,10);
+
+function seed(){
+  const i=[
+    {id:uid(),name:'Botol pump 5ml',qty:20,unit:'botol',price:0},
+    {id:uid(),name:'Botol kecil 2ml',qty:10,unit:'botol',price:0},
+    {id:uid(),name:'Aloe vera 300ml',qty:1,unit:'bekas',price:0},
+    {id:uid(),name:'Gambir Sarawak besar',qty:5,unit:'keping',price:0},
+    {id:uid(),name:'Picagari 150ml',qty:1,unit:'unit',price:0},
+  ];
+  return {
+    name:'Projek Gambir',
+    items:i,
+    bills:[],
+    products:[
+      {id:uid(),name:'Gambir 5ml (Pump)',price:0,recipe:[{id:uid(),itemId:i[0].id,use:1}]},
+      {id:uid(),name:'Gambir 2ml (Kecil)',price:0,recipe:[{id:uid(),itemId:i[1].id,use:1}]},
+    ],
+    sales:[]
+  };
+}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s}catch(e){}return null}
+let S=load()||seed();
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},150)}
+
+/* ---------- maths ---------- */
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const RM=v=>(v<0?'-':'')+'RM '+Math.abs(v).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt=v=>(+v).toLocaleString('en-MY',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const item=id=>S.items.find(x=>x.id===id);
+const prod=id=>S.products.find(x=>x.id===id);
+const itemTotal=i=>num(i.qty)*num(i.price);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+
+function C(){
+  const modal=sum(S.items,itemTotal);
+  const bills=sum(S.bills,b=>num(b.amount));
+  const kos=modal+bills;
+  const pCost=p=>sum(p.recipe,r=>{const it=item(r.itemId);return it?num(r.use)*num(it.price):0});
+  const saleTotal=s=>num(s.qty)*num(s.price);
+  const jualan=sum(S.sales,saleTotal);
+  const unit=sum(S.sales,s=>num(s.qty));
+  const cogs=sum(S.sales,s=>{const p=prod(s.productId);return p?num(s.qty)*pCost(p):0});
+  const used=id=>sum(S.sales,s=>{const p=prod(s.productId);if(!p)return 0;return sum(p.recipe.filter(r=>r.itemId===id),r=>num(r.use)*num(s.qty))});
+  const stock=it=>num(it.qty)-used(it.id);
+  const canMake=p=>{const rs=p.recipe.filter(r=>item(r.itemId)&&num(r.use)>0);if(!rs.length)return 0;return Math.max(0,Math.min(...rs.map(r=>Math.floor(stock(item(r.itemId))/num(r.use)+1e-9))))};
+  const sold=p=>sum(S.sales.filter(s=>s.productId===p.id),s=>num(s.qty));
+  const rev=p=>sum(S.sales.filter(s=>s.productId===p.id),saleTotal);
+  return {modal,bills,kos,pCost,saleTotal,jualan,unit,cogs,kasar:jualan-cogs,bersih:jualan-kos,stock,canMake,sold,rev,used};
+}
+
+/* ---------- outputs (live update) ---------- */
+function outs(){
+  const c=C();
+  document.querySelectorAll('[data-o]').forEach(el=>{
+    const [k,id]=el.dataset.o.split(':');let v='';
+    switch(k){
+      case 'itemTotal':{const i=item(id);v=i?RM(itemTotal(i)):'';break}
+      case 'itemStock':{const i=item(id);if(i){const s=c.stock(i);v=fmt(s)+' '+esc(i.unit||'');el.classList.toggle('bad',s<0)}break}
+      case 'modal':v=RM(c.modal);break;
+      case 'bills':v=RM(c.bills);break;
+      case 'kos':v=RM(c.kos);break;
+      case 'jualan':v=RM(c.jualan);break;
+      case 'saleTotal':{const s=S.sales.find(x=>x.id===id);v=s?RM(c.saleTotal(s)):'';break}
+      case 'rcCost':{const [pid,rid]=id.split('|');const p=prod(pid);const r=p&&p.recipe.find(x=>x.id===rid);const it=r&&item(r.itemId);v=it?RM(num(r.use)*num(it.price)):'RM 0.00';break}
+      case 'pCost':{const p=prod(id);v=p?RM(c.pCost(p)):'';break}
+      case 'pProfit':{const p=prod(id);if(p){const u=num(p.price)-c.pCost(p);v=RM(u);el.classList.toggle('bad',u<0);el.classList.toggle('good',u>0)}break}
+      case 'pMargin':{const p=prod(id);if(p){const pr=num(p.price);v=pr?fmt((pr-c.pCost(p))/pr*100)+'%':'—'}break}
+      case 'pMake':{const p=prod(id);v=p?fmt(c.canMake(p))+' unit':'';break}
+    }
+    el.innerHTML=v;
+  });
+}
+
+/* ---------- views ---------- */
+let tab='dash';
+const V={};
+const delBtn=(c,id,extra='')=>`<button class="del" data-del="${c}" data-id="${id}" ${extra} title="Padam"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>`;
+const inp=(c,id,f,val,type='text',ph='',cls='')=>`<input class="in ${cls}" data-c="${c}" data-id="${id}" data-f="${f}" type="${type}" ${type==='number'?'inputmode="decimal" step="any" min="0"':''} value="${esc(val)}" placeholder="${esc(ph)}">`;
+
+V.dash=()=>{
+  const c=C();
+  const roi=c.kos?c.jualan/c.kos*100:0;
+  const maxI=Math.max(1,...S.items.map(itemTotal),...S.bills.map(b=>num(b.amount)));
+  const costRows=[...S.items.map(i=>({n:i.name,v:itemTotal(i),s:`${fmt(i.qty)} ${i.unit} × ${RM(num(i.price))}`})),...S.bills.map(b=>({n:b.name||'Bil',v:num(b.amount),s:b.cat||'Bil'}))].sort((a,b)=>b.v-a.v);
+  const zeroPrice=S.items.filter(i=>!num(i.price)).length;
+  return `
+  ${zeroPrice?`<div class="card" style="margin-bottom:12px;border-color:rgba(255,207,110,.4)"><span class="chip warn">Perhatian</span> &nbsp;${zeroPrice} bahan belum ada harga. Isi di tab <b>Bahan & Kos</b> supaya kiraan tepat.</div>`:''}
+  <div class="grid kpis">
+    <div class="card gold kpi"><div class="lbl">Jumlah Jualan</div><div class="val gold-t">${RM(c.jualan)}</div><div class="sub">${fmt(c.unit)} unit terjual</div></div>
+    <div class="card kpi"><div class="lbl">Jumlah Kos</div><div class="val silver-t">${RM(c.kos)}</div><div class="sub">Bahan ${RM(c.modal)} · Bil ${RM(c.bills)}</div></div>
+    <div class="card kpi"><div class="lbl">Untung / Rugi Bersih</div><div class="val ${c.bersih>=0?'good':'bad'}">${RM(c.bersih)}</div><div class="sub">Jualan − semua kos</div></div>
+    <div class="card kpi"><div class="lbl">Untung Kasar</div><div class="val ${c.kasar>=0?'good':'bad'}">${RM(c.kasar)}</div><div class="sub">Jualan − kos barang dijual</div></div>
+    <div class="card kpi"><div class="lbl">Pulangan Modal</div><div class="val">${fmt(roi)}%</div><div class="sub">${roi>=100?'Modal sudah pulang ✓':'Baki '+RM(Math.max(0,c.kos-c.jualan))+' lagi'}</div></div>
+  </div>
+
+  <h2>Prestasi Produk</h2>
+  <p class="hint">Kos seunit dikira automatik dari resepi produk. "Pulang modal" = unit perlu dijual untuk tutup semua kos.</p>
+  ${S.products.length?`<div class="tbl-wrap"><table>
+    <tr><th>Produk</th><th>Kos/unit</th><th>Harga jual</th><th>Untung/unit</th><th>Margin</th><th>Terjual</th><th>Hasil</th><th>Boleh buat</th><th>Pulang modal</th></tr>
+    ${S.products.map(p=>{const k=c.pCost(p),pr=num(p.price),u=pr-k;const be=u>0?Math.ceil(c.kos/u):null;return `<tr>
+      <td class="n">${esc(p.name)}</td><td>${RM(k)}</td><td>${RM(pr)}</td>
+      <td class="${u>=0?'good':'bad'}">${RM(u)}</td><td>${pr?fmt(u/pr*100)+'%':'—'}</td>
+      <td>${fmt(c.sold(p))}</td><td>${RM(c.rev(p))}</td><td>${fmt(c.canMake(p))}</td>
+      <td>${be!==null?fmt(be)+' unit':'—'}</td></tr>`}).join('')}
+  </table></div>`:`<div class="empty">Tiada produk lagi.</div>`}
+
+  <div class="two" style="margin-top:8px">
+    <div><h2>Pecahan Kos</h2><p class="hint">Ke mana modal anda pergi.</p>
+      <div class="card"><div class="bars">${costRows.length?costRows.map(r=>`<div class="bar"><div class="h"><span>${esc(r.n)} <small style="color:var(--muted)">· ${esc(r.s)}</small></span><b>${RM(r.v)}</b></div><div class="t"><i style="width:${(r.v/maxI*100).toFixed(1)}%"></i></div></div>`).join(''):'<div class="empty">Tiada kos.</div>'}</div></div>
+    </div>
+    <div><h2>Baki Stok Bahan</h2><p class="hint">Stok dibeli tolak penggunaan dari jualan.</p>
+      <div class="tbl-wrap"><table style="min-width:0">
+        <tr><th>Bahan</th><th>Dibeli</th><th>Guna</th><th>Baki</th></tr>
+        ${S.items.map(i=>{const s=c.stock(i);return `<tr><td class="n">${esc(i.name)}</td><td>${fmt(i.qty)}</td><td>${fmt(c.used(i.id))}</td><td class="${s<0?'bad':s===0?'':'good'}">${fmt(s)} ${esc(i.unit)}</td></tr>`}).join('')}
+      </table></div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn" onclick="window.print()">🖨 Cetak Laporan</button></div>`;
+};
+
+V.items=()=>`
+  <h2>Bahan & Kos Pembelian</h2>
+  <p class="hint">Masukkan kuantiti dan harga seunit — jumlah dikira automatik. Contoh: Botol pump 5ml × 20 botol @ RM0.80 = RM16.00</p>
+  <div class="list">${S.items.map(i=>`
+    <div class="row">
+      <div class="top">${inp('items',i.id,'name',i.name,'text','Nama bahan','name')}${delBtn('items',i.id)}</div>
+      <div class="fields">
+        <label class="f"><span>Kuantiti</span>${inp('items',i.id,'qty',i.qty,'number','0')}</label>
+        <label class="f"><span>Unit</span>${inp('items',i.id,'unit',i.unit,'text','botol')}</label>
+        <label class="f"><span>Harga seunit (RM)</span>${inp('items',i.id,'price',i.price||'','number','0.00')}</label>
+        <label class="f"><span>Jumlah</span><div class="out" data-o="itemTotal:${i.id}"></div></label>
+      </div>
+    </div>`).join('')||'<div class="empty">Tiada bahan. Tekan + untuk tambah.</div>'}
+  </div>
+  <div class="actions"><button class="btn g" data-add="items">+ Tambah Bahan</button></div>
+  <div class="total-bar"><span class="l">Jumlah Modal Bahan</span><span class="v gold-t" data-o="modal"></span></div>`;
+
+V.bills=()=>`
+  <h2>Bil & Belanja Lain</h2>
+  <p class="hint">Kos selain bahan — pos, sticker/label, iklan, minyak, sewa, dsb.</p>
+  <div class="list">${S.bills.map(b=>`
+    <div class="row">
+      <div class="top">${inp('bills',b.id,'name',b.name,'text','Perkara (cth: Sticker label)','name')}${delBtn('bills',b.id)}</div>
+      <div class="fields">
+        <label class="f"><span>Tarikh</span>${inp('bills',b.id,'date',b.date,'date')}</label>
+        <label class="f"><span>Kategori</span><select class="in" data-c="bills" data-id="${b.id}" data-f="cat">${['Pembungkusan','Penghantaran','Pemasaran','Peralatan','Utiliti','Lain-lain'].map(x=>`<option ${b.cat===x?'selected':''}>${x}</option>`).join('')}</select></label>
+        <label class="f"><span>Amaun (RM)</span>${inp('bills',b.id,'amount',b.amount||'','number','0.00')}</label>
+        <label class="f"><span>Status</span><select class="in" data-c="bills" data-id="${b.id}" data-f="paid"><option value="1" ${b.paid!=='0'?'selected':''}>Sudah bayar</option><option value="0" ${b.paid==='0'?'selected':''}>Belum bayar</option></select></label>
+      </div>
+    </div>`).join('')||'<div class="empty">Tiada bil lagi. Tekan + untuk tambah.</div>'}
+  </div>
+  <div class="actions"><button class="btn g" data-add="bills">+ Tambah Bil</button></div>
+  <div class="total-bar"><span class="l">Jumlah Bil</span><span class="v gold-t" data-o="bills"></span></div>
+  <div class="total-bar" style="background:rgba(201,204,211,.06);border-color:var(--line2)"><span class="l">Jumlah Kos Keseluruhan</span><span class="v silver-t" data-o="kos"></span></div>`;
+
+V.products=()=>`
+  <h2>Produk & Resepi</h2>
+  <p class="hint">Tetapkan bahan yang digunakan untuk <b>satu unit</b> produk. Boleh guna pecahan — cth: 0.2 keping gambir, 0.02 bekas aloe vera. Kos seunit & untung dikira automatik.</p>
+  <div class="list">${S.products.map(p=>`
+    <div class="card prod">
+      <div class="prod-head">
+        <label class="f"><span>Nama produk</span>${inp('products',p.id,'name',p.name,'text','Nama produk','name')}</label>
+        ${delBtn('products',p.id)}
+      </div>
+      <div class="recipe">
+        <span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600">Bahan untuk 1 unit</span>
+        ${p.recipe.map(r=>`<div class="rc">
+          <select class="in" data-rc="${p.id}" data-id="${r.id}" data-f="itemId">${S.items.map(i=>`<option value="${i.id}" ${i.id===r.itemId?'selected':''}>${esc(i.name)}</option>`).join('')}</select>
+          <input class="in" type="number" inputmode="decimal" step="any" min="0" data-rc="${p.id}" data-id="${r.id}" data-f="use" value="${esc(r.use)}" title="Kuantiti guna">
+          <div class="out s" data-o="rcCost:${p.id}|${r.id}"></div>
+          ${delBtn('recipe',r.id,`data-pid="${p.id}"`)}
+        </div>`).join('')}
+        <div><button class="btn" data-addrc="${p.id}" ${S.items.length?'':'disabled'}>+ Bahan</button></div>
+      </div>
+      <div class="prod-stats">
+        <label class="f"><span>Harga jual (RM)</span>${inp('products',p.id,'price',p.price||'','number','0.00')}</label>
+        <label class="f"><span>Kos seunit</span><div class="out s" data-o="pCost:${p.id}"></div></label>
+        <label class="f"><span>Untung seunit</span><div class="out" data-o="pProfit:${p.id}"></div></label>
+        <label class="f"><span>Margin · Boleh buat</span><div class="out s"><span data-o="pMargin:${p.id}"></span> · <span data-o="pMake:${p.id}"></span></div></label>
+      </div>
+    </div>`).join('')||'<div class="empty">Tiada produk. Tekan + untuk tambah.</div>'}
+  </div>
+  <div class="actions"><button class="btn g" data-add="products">+ Tambah Produk</button></div>`;
+
+V.sales=()=>{
+  const sorted=[...S.sales].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `
+  <h2>Rekod Jualan</h2>
+  <p class="hint">Pilih produk — harga jual diisi automatik dari tab Produk (boleh ubah untuk diskaun/borong).</p>
+  ${S.products.length?'':'<div class="empty">Tambah produk dahulu di tab Produk.</div>'}
+  <div class="list">${sorted.map(s=>`
+    <div class="row sale">
+      <div class="top">
+        ${inp('sales',s.id,'customer',s.customer,'text','Nama pelanggan (pilihan)','name')}
+        ${delBtn('sales',s.id)}
+      </div>
+      <div class="fields">
+        <label class="f" style="grid-column:1/-1"><span>Produk</span><select class="in" data-c="sales" data-id="${s.id}" data-f="productId">${S.products.map(p=>`<option value="${p.id}" ${p.id===s.productId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <label class="f"><span>Tarikh</span>${inp('sales',s.id,'date',s.date,'date')}</label>
+        <label class="f"><span>Kuantiti</span>${inp('sales',s.id,'qty',s.qty,'number','1')}</label>
+        <label class="f"><span>Harga seunit (RM)</span>${inp('sales',s.id,'price',s.price||'','number','0.00')}</label>
+        <label class="f"><span>Jumlah</span><div class="out" data-o="saleTotal:${s.id}"></div></label>
+      </div>
+    </div>`).join('')||(S.products.length?'<div class="empty">Belum ada jualan. Tekan + untuk rekod jualan pertama.</div>':'')}
+  </div>
+  ${S.products.length?'<div class="actions"><button class="btn g" data-add="sales">+ Rekod Jualan</button></div>':''}
+  <div class="total-bar"><span class="l">Jumlah Jualan</span><span class="v gold-t" data-o="jualan"></span></div>`;
+};
+
+V.settings=()=>`
+  <h2>Tetapan & Backup</h2>
+  <p class="hint">Data disimpan dalam browser peranti ini sahaja. Eksport fail backup secara berkala, atau untuk pindah ke telefon/komputer lain.</p>
+  <div class="card">
+    <div class="actions" style="margin-top:0">
+      <button class="btn g" id="exp">⬇ Eksport Backup (JSON)</button>
+      <button class="btn" id="csv">⬇ Eksport Excel (CSV)</button>
+      <label class="btn" style="cursor:pointer">⬆ Import Backup<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+  <h2>Zon Bahaya</h2>
+  <div class="card"><div class="actions" style="margin-top:0">
+    <button class="btn danger" id="reset">Set semula ke contoh asal</button>
+    <button class="btn danger" id="wipe">Padam semua data</button>
+  </div></div>`;
+
+/* ---------- render ---------- */
+const FAB={items:'items',bills:'bills',products:'products',sales:'sales'};
+function render(){
+  document.getElementById('view').innerHTML=V[tab]();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  const fab=document.getElementById('fab');fab.hidden=!FAB[tab]||(tab==='sales'&&!S.products.length);
+  outs();
+  if(tab==='settings')bindSettings();
+}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800)}
+
+function add(c){
+  const id=uid();
+  if(c==='items')S.items.push({id,name:'',qty:1,unit:'unit',price:0});
+  if(c==='bills')S.bills.push({id,name:'',date:today(),cat:'Pembungkusan',amount:0,paid:'1'});
+  if(c==='products')S.products.push({id,name:'Produk baru',price:0,recipe:S.items[0]?[{id:uid(),itemId:S.items[0].id,use:1}]:[]});
+  if(c==='sales'){const p=S.products[0];S.sales.push({id,date:today(),productId:p.id,qty:1,price:num(p.price),customer:''})}
+  save();render();
+  const el=document.querySelector(`[data-id="${id}"]`);
+  if(el){el.scrollIntoView({behavior:'smooth',block:'center'});if(c!=='sales')setTimeout(()=>el.focus(),250)}
+}
+
+/* ---------- events ---------- */
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;tab=b.dataset.tab;render();window.scrollTo({top:0})});
+document.getElementById('fab').addEventListener('click',()=>add(FAB[tab]));
+const bn=document.getElementById('bizName');bn.value=S.name||'Projek Gambir';
+bn.addEventListener('input',()=>{S.name=bn.value;save()});
+
+function onField(e){
+  const el=e.target;
+  if(el.dataset.c){
+    const o=S[el.dataset.c].find(x=>x.id===el.dataset.id);if(!o)return;
+    o[el.dataset.f]=el.type==='number'?num(el.value):el.value;
+    if(el.dataset.c==='sales'&&el.dataset.f==='productId'){const p=prod(el.value);if(p)o.price=num(p.price);save();render();return}
+  }else if(el.dataset.rc){
+    const p=prod(el.dataset.rc);const r=p&&p.recipe.find(x=>x.id===el.dataset.id);if(!r)return;
+    r[el.dataset.f]=el.dataset.f==='use'?num(el.value):el.value;
+  }else return;
+  save();outs();
+}
+document.addEventListener('input',onField);
+document.addEventListener('change',e=>{if(e.target.tagName==='SELECT')onField(e)});
+
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]');if(a){add(a.dataset.add);return}
+  const rc=e.target.closest('[data-addrc]');if(rc){const p=prod(rc.dataset.addrc);if(p&&S.items[0]){p.recipe.push({id:uid(),itemId:S.items[0].id,use:1});save();render()}return}
+  const d=e.target.closest('[data-del]');if(!d)return;
+  const c=d.dataset.del,id=d.dataset.id;
+  if(c==='recipe'){const p=prod(d.dataset.pid);p.recipe=p.recipe.filter(r=>r.id!==id);save();render();return}
+  if(c==='items'&&S.products.some(p=>p.recipe.some(r=>r.itemId===id))&&!confirm('Bahan ini digunakan dalam resepi produk. Padam juga?'))return;
+  if(c==='products'&&S.sales.some(s=>s.productId===id)&&!confirm('Produk ini ada rekod jualan. Padam produk dan jualannya?'))return;
+  if(c!=='items'&&c!=='products'&&!confirm('Padam rekod ini?'))return;
+  S[c]=S[c].filter(x=>x.id!==id);
+  if(c==='items')S.products.forEach(p=>p.recipe=p.recipe.filter(r=>r.itemId!==id));
+  if(c==='products')S.sales=S.sales.filter(s=>s.productId!==id);
+  save();render();toast('Dipadam');
+});
+
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function bindSettings(){
+  document.getElementById('exp').onclick=()=>{download(`gambir-backup-${today()}.json`,JSON.stringify(S,null,2),'application/json');toast('Backup dieksport')};
+  document.getElementById('csv').onclick=()=>{
+    const c=C(),q=v=>`"${String(v??'').replace(/"/g,'""')}"`,L=[];
+    L.push('BAHAN & KOS');L.push('Bahan,Kuantiti,Unit,Harga seunit,Jumlah,Baki stok');
+    S.items.forEach(i=>L.push([q(i.name),num(i.qty),q(i.unit),num(i.price).toFixed(2),itemTotal(i).toFixed(2),c.stock(i)].join(',')));
+    L.push('','BIL LAIN','Perkara,Tarikh,Kategori,Amaun,Status');
+    S.bills.forEach(b=>L.push([q(b.name),b.date,q(b.cat),num(b.amount).toFixed(2),b.paid==='0'?'Belum bayar':'Sudah bayar'].join(',')));
+    L.push('','PRODUK','Produk,Kos seunit,Harga jual,Untung seunit,Terjual,Hasil');
+    S.products.forEach(p=>{const k=c.pCost(p);L.push([q(p.name),k.toFixed(2),num(p.price).toFixed(2),(num(p.price)-k).toFixed(2),c.sold(p),c.rev(p).toFixed(2)].join(','))});
+    L.push('','JUALAN','Tarikh,Pelanggan,Produk,Kuantiti,Harga seunit,Jumlah');
+    S.sales.forEach(s=>L.push([s.date,q(s.customer),q(prod(s.productId)?.name),num(s.qty),num(s.price).toFixed(2),c.saleTotal(s).toFixed(2)].join(',')));
+    L.push('','RINGKASAN',`Jumlah kos,${c.kos.toFixed(2)}`,`Jumlah jualan,${c.jualan.toFixed(2)}`,`Untung bersih,${c.bersih.toFixed(2)}`);
+    download(`gambir-laporan-${today()}.csv`,'﻿'+L.join('\n'),'text/csv');toast('CSV dieksport');
+  };
+  document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.items)throw 0;['bills','products','sales'].forEach(k=>d[k]=d[k]||[]);S=d;save();bn.value=S.name||'Projek Gambir';tab='dash';render();toast('Backup diimport ✓')}catch(_){alert('Fail tidak sah.')}};r.readAsText(f)};
+  document.getElementById('reset').onclick=()=>{if(confirm('Set semula ke data contoh? Data semasa akan hilang.')){S=seed();save();bn.value=S.name;tab='dash';render()}};
+  document.getElementById('wipe').onclick=()=>{if(confirm('Padam SEMUA data?')){S={name:S.name,items:[],bills:[],products:[],sales:[]};save();tab='dash';render()}};
+}
+
+render();
+</script>
+</body>
+</html>
